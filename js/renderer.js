@@ -300,8 +300,8 @@ function drawHeader(ctx, m, theme, right, overflow) {
 
   const tx = x + d + 22;
   const width = right - tx;
-  const name = fitLine(ctx, m.brand.name, 600, 32, 22, width, -0.005);
-  const tag = fitLine(ctx, m.brand.tagline, 400, 25, 18, width);
+  const name = fitLine(ctx, m.brand.name, 600, 36, 24, width, -0.005);
+  const tag = fitLine(ctx, m.brand.tagline, 400, 29, 20, width);
   if (name?.truncated) overflow.add('brandName');
   if (tag?.truncated) overflow.add('brandTagline');
   const gap = name && tag ? 4 : 0;
@@ -478,9 +478,9 @@ function layoutPerson(ctx, m, theme, overflow) {
   const solemn = Boolean(m.template.solemn || theme.monochrome || !theme.gradient);
   return layoutSealed(ctx, m, theme, overflow, [
     ['headline', { weight: solemn ? 600 : 700, max: solemn ? 76 : 92, min: 50, lines: 2, lh: 1.06, track: -0.02, width: 920, balance: true, prefer: 1 }, 0],
-    ['name', { weight: 700, max: 64, min: 38, lines: 2, lh: 1.1, track: -0.015, width: 920, balance: true }, 14],
-    ['subtitle', { weight: 600, max: 32, min: 23, lines: 2, lh: 1.25, width: 900, balance: true }, 10],
-    ['message', { weight: 400, max: 31, min: 23, lines: 4, lh: 1.34, width: 860, balance: true }, 22],
+    ['name', { weight: 700, max: 70, min: 40, lines: 2, lh: 1.1, track: -0.015, width: 920, balance: true }, 14],
+    ['subtitle', { weight: 600, max: 37, min: 25, lines: 2, lh: 1.25, width: 900, balance: true }, 10],
+    ['message', { weight: 400, max: 38, min: 25, lines: 4, lh: 1.34, width: 860, balance: true }, 22],
   ], {
     headline: solemn ? INK_2 : theme.gradient,
     // The name gets its own hue, distinct from the headline; the batch line steps back to grey.
@@ -492,9 +492,9 @@ function layoutPerson(ctx, m, theme, overflow) {
 
 function layoutGreeting(ctx, m, theme, overflow) {
   return layoutSealed(ctx, m, theme, overflow, [
-    ['leadin', { weight: 600, max: 40, min: 28, lines: 2, lh: 1.25, track: -0.005, width: 900, balance: true }, 0],
+    ['leadin', { weight: 600, max: 46, min: 30, lines: 2, lh: 1.25, track: -0.005, width: 900, balance: true }, 0],
     ['headline', { weight: 700, max: 104, min: 58, lines: 2, lh: 1.04, track: -0.03, width: 940, balance: true, prefer: 1 }, 6],
-    ['body', { weight: 400, max: 31, min: 23, lines: 4, lh: 1.36, width: 860, balance: true }, 20],
+    ['body', { weight: 400, max: 38, min: 25, lines: 4, lh: 1.36, width: 860, balance: true }, 20],
   ], {
     leadin: theme.accent,
     headline: theme.gradient || INK_2,
@@ -517,10 +517,11 @@ function layoutText(ctx, m, theme, overflow) {
   const build = (k, tight = false) => {
     const items = [];
     const push = (id, h, gap, draw, truncated) => items.push({ id, h, gap, draw, truncated });
-    const row = (id, gap) => {
-      const block = fit(ctx, v[id], { weight: 600, max: 38, min: 26, lines: tight ? 1 : 2, lh: 1.22, track: -0.005, width: W - 84 * k }, k);
+    const rowSpec = (max, lines) => ({ weight: 600, max, min: 28, lines, lh: 1.22, track: -0.005, width: W - 90 * k });
+    const row = (id, gap, max = 42) => {
+      const block = fit(ctx, v[id], rowSpec(max, tight ? 1 : 2), k);
       if (!block) return;
-      const size = 58 * k;
+      const size = 64 * k;
       const h = Math.max(size, block.height);
       push(id, h, gap, (y) => {
         const textTop = y + (h - block.height) / 2;
@@ -530,15 +531,20 @@ function layoutText(ctx, m, theme, overflow) {
       }, block.truncated);
     };
 
-    const lead = fit(ctx, v.leadin, { weight: 600, max: 38, min: 28, lines: tight ? 1 : 2, lh: 1.25, track: -0.005, width: W }, k);
+    const lead = fit(ctx, v.leadin, { weight: 600, max: 44, min: 30, lines: tight ? 1 : 2, lh: 1.25, track: -0.005, width: W }, k);
     if (lead) push('leadin', lead.height, 0, (y) => drawBlock(ctx, lead, MARGIN, y, 'left', theme.accent), lead.truncated);
     const head = fit(ctx, v.headline, { weight: 700, max: 104, min: 56, lines: tight ? 2 : 3, lh: 1.04, track: -0.025, width: W, balance: true, prefer: 1 }, k);
     if (head) push('headline', head.height, 8 * k, (y) => drawBlock(ctx, head, MARGIN, y, 'left', INK), head.truncated);
     const hl = fit(ctx, v.highlight, { weight: 700, max: head ? head.size / k : 104, min: 56, lines: tight ? 1 : 2, lh: 1.04, track: -0.025, width: W, balance: true, prefer: 1 }, k);
     if (hl) push('highlight', hl.height, head ? 0 : 8 * k, (y) => drawBlock(ctx, hl, MARGIN, y, 'left', theme.gradient || theme.accent), hl.truncated);
 
-    FACT_ROWS.filter((id) => id in facts).forEach((id, i) => row(id, i ? 12 * k : 34 * k));
-    const body = fit(ctx, v.body, { weight: 400, max: 32, min: 24, lines: tight ? 2 : 5, lh: 1.38, width: W }, k);
+    // Date, time and venue share one size: up to 42 while each stays on one line, but not below 38,
+    // where a longer fact wraps to a second line instead.
+    const factIds = FACT_ROWS.filter((id) => id in facts);
+    const oneLine = factIds.map((id) => fit(ctx, v[id], { ...rowSpec(42, 1), min: 38 * k }, k)?.size).filter(Boolean);
+    const shared = Math.min(42 * k, ...oneLine) / k;
+    factIds.forEach((id, i) => row(id, i ? 12 * k : 34 * k, shared));
+    const body = fit(ctx, v.body, { weight: 400, max: 38, min: 24, lines: tight ? 2 : 5, lh: 1.38, width: W }, k);
     if (body) push('body', body.height, 28 * k, (y) => drawBlock(ctx, body, MARGIN, y, 'left', INK_2), body.truncated);
     // A link or contact line reads as information, never as a button: an image can't be clicked.
     if ('cta' in facts) row('cta', 30 * k);
