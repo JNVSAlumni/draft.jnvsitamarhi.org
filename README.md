@@ -8,8 +8,8 @@ Live site: <https://draft.jnvsitamarhi.org>
 
 - **Nine post types:** Congratulations, Achievement, Birthday, Welcome, Thank you, Tribute, Announcement, Event and Festival greetings. Each one starts with sample text you replace.
 - **Festival templates:** 44 ready-made greetings for Indian festivals and national days, such as Diwali, Chhath Puja, Eid, Christmas and Independence Day. Choose one under **Festival template** (it starts on Custom) to fill in the greeting, stickers and colours, then change anything you like. **Reset to sample** goes back to the chosen template.
-- **Photo:** posts about a person take one photo. Drag it in the preview to frame the face, and pinch, scroll or use the slider to zoom. Tribute posts use black and white by default. Festival greetings can take an optional photo too, such as a Ganpati photo for Ganesh Chaturthi; without one, the stickers carry the post.
-- **Style:** nine colour themes, 3D stickers in the Fluent Emoji style (including festival, sacred and national symbols), and the brand at the top of every post: the logo (the association logo from `cdn.jnvsitamarhi.org` by default, or any image link or uploaded file), the name, and the website and handle line.
+- **Photo:** posts about a person take one photo. Drag it in the preview to frame the face, and pinch, scroll or use the slider to zoom. Tribute posts use black and white by default. Event and Festival greetings posts can take an optional photo too, such as the chief guest for an event or a Ganpati photo for Ganesh Chaturthi; without one, the stickers carry the post.
+- **Style:** nine colour themes, 3D stickers in the Fluent Emoji style (including festival, sacred and national symbols), and the brand at the top of every post: the logo (the association logo by default, or an uploaded file; it can also be turned off), the name, and the website and handle line.
 - **Export:** PNG or JPG at 1080 × 1080 px (standard) or 2160 × 2160 px. On devices that support it you can also share the image straight to an app or copy it to the clipboard. <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>S</kbd> downloads.
 - **Private:** photos are read in the browser and never uploaded. Text you change, settings and an uploaded logo are remembered in the browser's local storage; photos are not.
 
@@ -42,8 +42,6 @@ GitHub Pages serves the repository root from the `main` branch. The `CNAME` file
 | `assets/` | Fallback copy of the logo, stickers and the Selawik font |
 
 To add or change a post type, festival template, theme or sticker, edit `js/templates.js`. Sticker images live in `assets/stickers/` as 256 px WebP files named after their id.
-
-A logo link must point straight at an image on a server that allows other sites to use it (CORS), as `cdn.jnvsitamarhi.org` does. Otherwise the browser could not export the post, so the app reports the problem and keeps the default logo. Uploading the file always works.
 
 ## Fonts
 

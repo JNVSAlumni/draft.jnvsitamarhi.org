@@ -56,7 +56,7 @@ const slotOf = (t) => (t.photo ? t.photoSlot || 'person' : null);
 const state = {
   templateId: TEMPLATES[0].id,
   posts: Object.fromEntries(TEMPLATES.map((t) => [t.id, freshPost(t)])),
-  // logoData holds an uploaded logo (PNG data URL); when empty the logo comes from brand.logo.
+  // logoData holds an uploaded logo (PNG data URL); when empty posts use the association logo (brand.logo).
   brand: { ...BRAND_DEFAULTS, logoData: '', logoName: '' },
   exportOpts: { format: 'png', size: 1080 },
   // photo and tx belong to photoSlot; the other slots wait in photoStash.
@@ -95,7 +95,6 @@ function setSlotPhoto(slot, photo, tx) {
     photoStash[slot] = { photo, tx };
   }
 }
-const isWebUrl = (value) => /^https?:\/\/\S+$/i.test(value);
 
 function restore() {
   let saved;
@@ -121,7 +120,7 @@ function restore() {
   for (const key of ['name', 'tagline']) {
     if (typeof saved.brand?.[key] === 'string') state.brand[key] = saved.brand[key].slice(0, 80);
   }
-  if (isWebUrl(saved.brand?.logo || '')) state.brand.logo = saved.brand.logo;
+  if (typeof saved.brand?.showLogo === 'boolean') state.brand.showLogo = saved.brand.showLogo;
   if (/^data:image\/png;base64,/.test(saved.brand?.logoData || '')) {
     state.brand.logoData = saved.brand.logoData;
     state.brand.logoName = String(saved.brand.logoName || 'Uploaded logo').slice(0, 120);
@@ -269,7 +268,8 @@ const ui = {
   stickerHint: $('#stickerHint'),
   brandName: $('#brandName'),
   brandTagline: $('#brandTagline'),
-  logoUrl: $('#logoUrl'),
+  showLogo: $('#showLogo'),
+  logoField: $('#logoField'),
   logoPreview: $('#logoPreview'),
   logoHint: $('#logoHint'),
   logoError: $('#logoError'),
@@ -593,7 +593,7 @@ function syncPhotoPanel() {
   if (!t.photo) ui.photoError.hidden = true;
   ui.photoEmptyTitle.textContent = t.photoOptional ? 'Add a photo (optional)' : 'Add a photo of the person';
   ui.photoEmptyText.textContent = t.photoOptional
-    ? 'For example, a Ganpati photo for Ganesh Chaturthi. It appears in a circle with the stickers around it, and stays on this device.'
+    ? `${t.photoHint} It appears in a circle with the stickers around it, and stays on this device.`
     : 'A clear, front-facing photo works best. It stays on this device and is never uploaded.';
   if (state.photo) {
     ui.photoThumb.style.backgroundImage = `url("${state.photo.thumb}")`;
@@ -852,7 +852,9 @@ function buildStickerHint() {
   const t = template();
   const hints = {
     person: 'Pick up to 3. Without a photo, the first one fills the photo circle.',
-    text: 'Pick up to 3. The first one fills the circle on the right; the others sit around it.',
+    text: t.photo
+      ? 'Pick up to 3. The first one fills the circle on the right and the others sit around it; with a photo, they all sit around it.'
+      : 'Pick up to 3. The first one fills the circle on the right; the others sit around it.',
     greeting: 'Pick up to 3. The first is drawn largest, the others beside it; with a photo, they sit around it. Picking a festival template chooses them for you.',
   };
   ui.stickerHint.textContent = hints[t.layout];
@@ -885,7 +887,14 @@ function syncStickers() {
 function initBrandFields() {
   ui.brandName.value = state.brand.name;
   ui.brandTagline.value = state.brand.tagline;
-  ui.logoUrl.value = state.brand.logoData ? '' : state.brand.logo;
+  ui.showLogo.checked = state.brand.showLogo;
+  ui.logoField.hidden = !state.brand.showLogo;
+  ui.showLogo.addEventListener('change', () => {
+    state.brand.showLogo = ui.showLogo.checked;
+    ui.logoField.hidden = !state.brand.showLogo;
+    changed();
+    queueAllThumbs(100);
+  });
   for (const [input, key] of [[ui.brandName, 'name'], [ui.brandTagline, 'tagline']]) {
     input.addEventListener('input', () => {
       state.brand[key] = input.value;
@@ -905,8 +914,6 @@ $('#resetBrand').addEventListener('click', () => {
 });
 
 // ---------------------------------------------------------------- logo
-
-const LOGO_LOAD_ERROR = 'This logo couldn’t be loaded. Use a direct link to a PNG, JPG, SVG or WebP image from a site that allows it, such as cdn.jnvsitamarhi.org, or upload the file. Posts use the default logo until then.';
 
 function showLogoError(message) {
   ui.logoError.hidden = !message;
@@ -928,47 +935,20 @@ function drawLogoPreview(img) {
   ctx.restore();
 }
 
-async function refreshLogo({ retry = false, initial = false } = {}) {
+async function refreshLogo({ initial = false } = {}) {
   const src = logoSrc();
-  const entry = image(src, { retry });
-  await entry.promise;
+  await image(src).promise;
   if (src !== logoSrc()) return;
-  showLogoError(entry.failed && src !== BRAND_DEFAULTS.logo ? LOGO_LOAD_ERROR : '');
+  showLogoError('');
   drawLogoPreview(await loadLogo());
   ui.logoHint.textContent = state.brand.logoData
     ? `Using the uploaded file ${state.brand.logoName}.`
-    : 'Paste a direct link to an image, or upload one from this device.';
-  ui.logoDefault.disabled = !state.brand.logoData && state.brand.logo === BRAND_DEFAULTS.logo;
+    : 'Using the association logo.';
+  ui.logoDefault.disabled = !state.brand.logoData;
   if (initial) return;
   changed();
   queueAllThumbs(100);
 }
-
-function applyLogoUrl() {
-  const value = ui.logoUrl.value.trim();
-  if (!value) {
-    if (state.brand.logoData) return;
-    state.brand.logo = BRAND_DEFAULTS.logo;
-  } else if (!isWebUrl(value)) {
-    showLogoError('Enter the full address of the image, starting with https://');
-    return;
-  } else {
-    state.brand.logo = value;
-    state.brand.logoData = '';
-    state.brand.logoName = '';
-  }
-  refreshLogo({ retry: true });
-}
-
-let logoTimer = 0;
-ui.logoUrl.addEventListener('input', () => {
-  clearTimeout(logoTimer);
-  logoTimer = setTimeout(applyLogoUrl, 700);
-});
-ui.logoUrl.addEventListener('change', () => {
-  clearTimeout(logoTimer);
-  applyLogoUrl();
-});
 
 $('#uploadLogo').addEventListener('click', () => {
   ui.logoInput.value = '';
@@ -981,8 +961,7 @@ ui.logoInput.addEventListener('change', async () => {
     const canvas = await readImage(file, LOGO_UPLOAD_EDGE);
     state.brand.logoData = canvas.toDataURL('image/png');
     state.brand.logoName = file.name || 'logo';
-    ui.logoUrl.value = '';
-    await refreshLogo({ retry: true });
+    await refreshLogo();
     toast('Logo updated on every post.', 'success');
   } catch (err) {
     showLogoError(err.code === 'type'
@@ -995,7 +974,6 @@ ui.logoDefault.addEventListener('click', () => {
   state.brand.logo = BRAND_DEFAULTS.logo;
   state.brand.logoData = '';
   state.brand.logoName = '';
-  ui.logoUrl.value = state.brand.logo;
   refreshLogo();
 });
 

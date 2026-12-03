@@ -28,7 +28,8 @@ Unlike general design tools, every post is pre-composed in the association's app
 
 - Post types: Congratulations, Achievement, Birthday, Welcome, Thank you, Tribute (in memoriam), Announcement, Event / Invitation, Festival greetings.
 - Festival templates: ready-made greetings for Indian festivals and national days (44 today). Broad festival coverage, with a fitting sticker for each festival, is a crucial feature for the association.
-- At most one photo per post, chosen from the device: the person on person posts, and an optional photo (for example a deity for a puja) on festival greetings. Group posts with several photos are out of scope for now.
+- At most one photo per post, chosen from the device: the person on person posts, and an optional photo on events (for example the chief guest) and festival greetings (for example a deity for a puja). Group posts with several photos are out of scope for now.
+- The logo can be turned off for posts that need to go out without it; the association name and website line stay.
 - Output is square and exported as an image file.
 - Static hosting only: no backend, no accounts, no build step.
 

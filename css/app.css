@@ -656,8 +656,18 @@ fieldset {
 .field + .field {
   margin-top: 16px;
 }
-.field > label {
+.field[hidden] {
+  display: none;
+}
+.field > label,
+.field__label {
   font-weight: 600;
+}
+.brand-switch {
+  margin-top: 12px;
+}
+.brand-switch + .field {
+  margin-top: 16px;
 }
 .field__hint {
   font-size: 12px;

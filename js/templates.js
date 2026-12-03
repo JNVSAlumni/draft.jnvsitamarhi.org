@@ -5,6 +5,7 @@ export const BRAND_DEFAULTS = {
   name: 'JNV Sitamarhi Alumni Association',
   tagline: 'https://jnvsitamarhi.org · @JNVSAlumni',
   logo: 'https://cdn.jnvsitamarhi.org/static/images/logo.webp',
+  showLogo: true,
 };
 
 // Used when the logo address can't be reached (offline, CDN down). Same file as the CDN logo.
@@ -170,7 +171,8 @@ const personFields = (overrides = {}) => [
 ];
 
 // layout: person and greeting (glass seal + centred text), text (left-aligned notice + medallion on the right).
-// photoSlot: posts in the same slot share one photo; greetings keep theirs apart from people's photos.
+// photoSlot: posts in the same slot share one photo; events and greetings keep theirs apart from people's photos.
+// photoOptional posts work without a photo; photoHint suggests what to add.
 export const TEMPLATES = [
   {
     id: 'congratulations', label: 'Congratulations', layout: 'person', theme: 'sunrise', photo: true,
@@ -256,7 +258,8 @@ export const TEMPLATES = [
     },
   },
   {
-    id: 'event', label: 'Event', layout: 'text', theme: 'sunrise', photo: false,
+    id: 'event', label: 'Event', layout: 'text', theme: 'sunrise',
+    photo: true, photoOptional: true, photoSlot: 'event', photoHint: 'For example, the chief guest or the venue.',
     stickers: ['party-popper', 'graduation-cap', 'red-heart'], maxStickers: 3,
     facts: { date: 'spiral-calendar', time: 'alarm-clock', venue: 'round-pushpin' },
     fields: [
@@ -280,7 +283,7 @@ export const TEMPLATES = [
   },
   {
     id: 'greetings', label: 'Festival greetings', layout: 'greeting', theme: 'marigold',
-    photo: true, photoOptional: true, photoSlot: 'greeting',
+    photo: true, photoOptional: true, photoSlot: 'greeting', photoHint: 'For example, a Ganpati photo for Ganesh Chaturthi.',
     stickers: ['party-popper', 'fireworks', 'sparkles'], maxStickers: 3, slots: 'orbit',
     presets: 'festivals',
     fields: [

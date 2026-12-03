@@ -163,7 +163,7 @@ FORM: Canvas-first editor with tool tabs, #3 of six; staging: live-thumbnail typ
           <div class="empty" id="photoUnavailable" hidden>
             <svg class="icon icon--32" aria-hidden="true"><use href="#i-photo"/></svg>
             <p class="empty__title">This post type has no photo</p>
-            <p class="empty__text">Photos appear on Congratulations, Achievement, Birthday, Welcome, Thank you and Tribute posts, and optionally on Festival greetings. Pick one of those under Post type.</p>
+            <p class="empty__text">Every other post type takes a photo: posts about a person need one, and Event and Festival greetings can include one. Pick one under Post type.</p>
           </div>
 
           <div class="dropzone" id="photoEmpty">
@@ -239,15 +239,22 @@ FORM: Canvas-first editor with tool tabs, #3 of six; staging: live-thumbnail typ
           <section class="section" aria-labelledby="brandTitle">
             <h2 class="section__title" id="brandTitle">Brand</h2>
             <p class="section__hint">The logo and the two lines at the top of every post.</p>
-            <div class="field">
-              <label for="logoUrl">Logo</label>
+            <label class="switch brand-switch">
+              <span class="switch__text">
+                <span class="switch__label">Show logo</span>
+                <span class="field__hint">Turn off for posts without the logo.</span>
+              </span>
+              <input type="checkbox" role="switch" id="showLogo" checked>
+              <span class="switch__track" aria-hidden="true"></span>
+            </label>
+            <div class="field" id="logoField" role="group" aria-labelledby="logoLabel">
+              <span class="field__label" id="logoLabel">Logo</span>
               <div class="logo-field">
                 <canvas class="logo-field__preview" id="logoPreview" width="112" height="112" role="img" aria-label="Current logo"></canvas>
                 <div class="logo-field__body">
-                  <input class="input" id="logoUrl" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://example.org/logo.png" aria-describedby="logoHint">
-                  <p class="field__hint" id="logoHint">Paste a direct link to an image, or upload one from this device.</p>
+                  <p class="field__hint" id="logoHint">Using the association logo.</p>
                   <div class="logo-field__buttons">
-                    <button type="button" class="btn btn--outline" id="uploadLogo">
+                    <button type="button" class="btn btn--outline" id="uploadLogo" aria-describedby="logoHint">
                       <svg class="icon" aria-hidden="true"><use href="#i-image-add"/></svg><span>Upload logo</span>
                     </button>
                     <button type="button" class="btn btn--subtle" id="resetLogo">

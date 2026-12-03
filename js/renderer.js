@@ -7,8 +7,8 @@ export const ZOOM_RANGE = { min: 1, max: 4 };
 
 const TAU = Math.PI * 2;
 const MARGIN = 64;
-const HEADER = { x: 64, y: 48, d: 112 };
-const CONTENT_TOP = 192;
+const HEADER = { x: 64, y: 48, d: 128 };
+const CONTENT_TOP = 208;
 const CONTENT_BOTTOM = 1020;
 const INK = '#1B1A19';
 const INK_2 = '#3B3A39';
@@ -280,28 +280,32 @@ function drawHeader(ctx, m, theme, right, overflow) {
   const { x, y, d } = HEADER;
   const cx = x + d / 2;
   const cy = y + d / 2;
-  ctx.save();
-  shadow(ctx, rgba(theme.shadow, 0.16), 26, 8);
-  circle(ctx, cx, cy, d / 2);
-  ctx.fillStyle = '#fff';
-  ctx.fill();
-  ctx.restore();
-  if (m.logo) {
+  // With the logo turned off, the two lines move to the margin and stay centred on the same band.
+  const showLogo = m.brand.showLogo !== false;
+  if (showLogo) {
     ctx.save();
-    circle(ctx, cx, cy, d / 2 - 1.5);
-    ctx.clip();
-    drawLogo(ctx, m.logo, cx, cy, d * 0.96);
+    shadow(ctx, rgba(theme.shadow, 0.16), 26, 8);
+    circle(ctx, cx, cy, d / 2);
+    ctx.fillStyle = '#fff';
+    ctx.fill();
     ctx.restore();
+    if (m.logo) {
+      ctx.save();
+      circle(ctx, cx, cy, d / 2 - 1.5);
+      ctx.clip();
+      drawLogo(ctx, m.logo, cx, cy, d * 0.96);
+      ctx.restore();
+    }
+    circle(ctx, cx, cy, d / 2 - 0.75);
+    ctx.strokeStyle = 'rgba(0,0,0,0.07)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
   }
-  circle(ctx, cx, cy, d / 2 - 0.75);
-  ctx.strokeStyle = 'rgba(0,0,0,0.07)';
-  ctx.lineWidth = 1.5;
-  ctx.stroke();
 
-  const tx = x + d + 22;
+  const tx = showLogo ? x + d + 24 : x;
   const width = right - tx;
-  const name = fitLine(ctx, m.brand.name, 600, 36, 24, width, -0.005);
-  const tag = fitLine(ctx, m.brand.tagline, 400, 29, 20, width);
+  const name = fitLine(ctx, m.brand.name, 600, 42, 26, width, -0.005);
+  const tag = fitLine(ctx, m.brand.tagline, 400, 33, 21, width);
   if (name?.truncated) overflow.add('brandName');
   if (tag?.truncated) overflow.add('brandTagline');
   const gap = name && tag ? 4 : 0;
@@ -369,7 +373,7 @@ function drawSeal(ctx, m, theme, cx, cy, R, inner) {
     ctx.fillRect(cx - ri, cy - ri, ri * 2, ri * 2);
     if (inner) {
       drawSticker(ctx, inner, cx, cy + ri * 0.04, ri * 1.18, 0, theme);
-    } else if (m.logo) {
+    } else if (m.logo && m.brand.showLogo !== false) {
       drawLogo(ctx, m.logo, cx, cy, ri * 2);
     }
     geometry = { cx, cy, r: ri, maxX: 0, maxY: 0, empty: true };
@@ -510,7 +514,7 @@ const FACT_ROWS = ['date', 'time', 'venue'];
 function layoutText(ctx, m, theme, overflow) {
   const v = m.values;
   const facts = m.template.facts || {};
-  const hasSeal = m.stickers.length > 0;
+  const hasSeal = m.stickers.length > 0 || Boolean(m.photo);
   const W = hasSeal ? SIDE_COLUMN : POST_SIZE - MARGIN * 2;
   const H = CONTENT_BOTTOM - CONTENT_TOP;
 
@@ -560,12 +564,14 @@ function layoutText(ctx, m, theme, overflow) {
   // Still too tall at the smallest sizes: allow fewer lines per field and flag what got shortened.
   if (stackHeight(items) > H) items = build(k, true);
 
+  let geometry = null;
   if (hasSeal) {
     const R = SIDE_SEAL_R;
     const cx = POST_SIZE - 52 - R;
     const cy = (CONTENT_TOP + CONTENT_BOTTOM) / 2 + 12;
-    const orbiting = m.stickers.slice(1);
-    drawSeal(ctx, m, theme, cx, cy, R, m.stickers[0]);
+    // An optional photo (Event) fills the medallion and every sticker moves around it.
+    const orbiting = m.photo ? m.stickers : m.stickers.slice(1);
+    geometry = drawSeal(ctx, m, theme, cx, cy, R, m.photo ? null : m.stickers[0]);
     SLOTS.orbit.slice(0, orbiting.length).forEach((s, i) => drawSticker(ctx, orbiting[i], cx + s.dx * R, cy + s.dy * R, s.s * R, s.rot, theme));
   }
 
@@ -576,7 +582,7 @@ function layoutText(ctx, m, theme, overflow) {
     if (it.truncated) overflow.add(it.id);
     y += it.h;
   });
-  return null;
+  return geometry;
 }
 
 const LAYOUTS = { person: layoutPerson, text: layoutText, greeting: layoutGreeting };
@@ -584,7 +590,7 @@ const LAYOUTS = { person: layoutPerson, text: layoutText, greeting: layoutGreeti
 /**
  * Draws one post.
  * model: { template, values, theme, stickers: Image[], photo: { image, tx } | null,
- *          brand: { name, tagline }, logo: Image | null, factIcons: { [field id]: Image } }
+ *          brand: { name, tagline, showLogo }, logo: Image | null, factIcons: { [field id]: Image } }
  * Returns { photo: seal geometry in post units (layouts with a photo seal), overflow: field ids that were shortened }.
  */
 export function renderPost(ctx, scale, model) {
