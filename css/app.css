@@ -258,6 +258,12 @@ fieldset {
   align-items: center;
   gap: 12px;
   min-width: 0;
+  border-radius: var(--radius-s);
+  color: inherit;
+  text-decoration: none;
+}
+.brandmark:hover .brandmark__title {
+  color: var(--brand);
 }
 .brandmark img {
   flex: none;
@@ -1254,10 +1260,13 @@ select.input:focus {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 10px 12px 10px 14px;
+  padding: 10px 6px 10px 14px;
   border-radius: var(--radius-m);
   background: var(--surface);
   box-shadow: var(--shadow-28);
+  /* The card follows a finger swiped sideways or down to dismiss it. */
+  touch-action: none;
+  transition: transform 0.2s var(--ease-out), opacity 0.2s;
 }
 .toast__card > .icon {
   color: var(--success);
@@ -1272,6 +1281,8 @@ select.input:focus {
   color: var(--fg-3);
 }
 .toast__text {
+  flex: 1;
+  min-width: 0;
   overflow-wrap: anywhere;
 }
 .toast__action {
@@ -1286,6 +1297,24 @@ select.input:focus {
 }
 .toast__action:hover {
   background: var(--brand-soft);
+}
+.toast__close {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin: -4px 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-s);
+  background: none;
+  color: var(--fg-3);
+  cursor: pointer;
+}
+.toast__close:hover {
+  background: var(--surface-hover);
+  color: var(--fg);
 }
 
 /* ------------------------------------------------------------ medium screens */
@@ -1492,6 +1521,11 @@ select.input:focus {
     right: -10px;
     width: 28px;
     height: 28px;
+  }
+  .toast__close {
+    width: 36px;
+    height: 36px;
+    margin: -8px 0;
   }
 }
 

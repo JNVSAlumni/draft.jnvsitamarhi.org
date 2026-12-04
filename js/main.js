@@ -1313,8 +1313,15 @@ if (supportsPopover) {
 // ---------------------------------------------------------------- toast
 
 let toastTimer = 0;
+let toastClear = 0;
+let toastReturn = null;
+let swipe = null;
+const toastOpen = () => ui.toast.classList.contains('is-open');
+
 function toast(message, tone = 'info', action = null) {
   clearTimeout(toastTimer);
+  clearTimeout(toastClear);
+  swipe = null;
   const icons = { success: 'success', error: 'error', warning: 'error', info: 'success' };
   const children = [icon(icons[tone], 'icon--16'), el('span', { class: 'toast__text', text: message })];
   if (action) {
@@ -1328,13 +1335,79 @@ function toast(message, tone = 'info', action = null) {
       },
     }));
   }
+  children.push(el('button', { type: 'button', class: 'toast__close', 'aria-label': 'Dismiss', title: 'Dismiss', onclick: () => hideToast() }, [icon('dismiss-16', 'icon--16')]));
   ui.toast.replaceChildren(el('div', { class: `toast__card toast__card--${tone}` }, children));
   ui.toast.classList.add('is-open');
   toastTimer = setTimeout(hideToast, action ? 7000 : 4200);
 }
+
 function hideToast() {
+  clearTimeout(toastTimer);
+  if (!toastOpen()) return;
   ui.toast.classList.remove('is-open');
+  if (ui.toast.contains(document.activeElement)) {
+    if (toastReturn?.isConnected) toastReturn.focus({ preventScroll: true });
+    else document.activeElement.blur();
+  }
+  // Once it has faded, empty it so its buttons leave the tab order.
+  toastClear = setTimeout(() => {
+    if (!toastOpen()) ui.toast.replaceChildren();
+  }, 320);
 }
+
+// The toast waits while the pointer or keyboard focus is on it.
+const holdToast = () => clearTimeout(toastTimer);
+function releaseToast() {
+  clearTimeout(toastTimer);
+  if (toastOpen()) toastTimer = setTimeout(hideToast, 2500);
+}
+ui.toast.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') holdToast(); });
+ui.toast.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') releaseToast(); });
+ui.toast.addEventListener('focusin', (e) => {
+  if (!ui.toast.contains(e.relatedTarget)) toastReturn = e.relatedTarget;
+  holdToast();
+});
+ui.toast.addEventListener('focusout', (e) => {
+  if (!ui.toast.contains(e.relatedTarget)) releaseToast();
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && toastOpen()) hideToast();
+});
+
+// Swipe the toast sideways or down to dismiss it on a touch screen.
+ui.toast.addEventListener('pointerdown', (e) => {
+  const card = e.target.closest('.toast__card');
+  if (!card || e.pointerType === 'mouse' || e.target.closest('button')) return;
+  card.setPointerCapture(e.pointerId);
+  swipe = { card, id: e.pointerId, x0: e.clientX, y0: e.clientY, dx: 0, dy: 0 };
+  holdToast();
+});
+ui.toast.addEventListener('pointermove', (e) => {
+  if (!swipe || e.pointerId !== swipe.id) return;
+  swipe.dx = e.clientX - swipe.x0;
+  swipe.dy = Math.max(0, e.clientY - swipe.y0);
+  const sideways = Math.abs(swipe.dx) >= swipe.dy;
+  swipe.card.style.transition = 'none';
+  swipe.card.style.transform = sideways ? `translateX(${swipe.dx}px)` : `translateY(${swipe.dy}px)`;
+  swipe.card.style.opacity = String(1 - Math.min(0.7, Math.max(Math.abs(swipe.dx), swipe.dy) / 220));
+});
+function endSwipe(e) {
+  if (!swipe || e.pointerId !== swipe.id) return;
+  const { card, dx, dy } = swipe;
+  swipe = null;
+  card.style.transition = '';
+  if (e.type === 'pointerup' && (Math.abs(dx) > 56 || dy > 36)) {
+    card.style.transform = Math.abs(dx) >= dy ? `translateX(${Math.sign(dx) * 110}%)` : 'translateY(120%)';
+    card.style.opacity = '0';
+    hideToast();
+  } else {
+    card.style.transform = '';
+    card.style.opacity = '';
+    releaseToast();
+  }
+}
+ui.toast.addEventListener('pointerup', endSwipe);
+ui.toast.addEventListener('pointercancel', endSwipe);
 
 // ---------------------------------------------------------------- typing mode (phones)
 
