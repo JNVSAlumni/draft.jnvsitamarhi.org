@@ -182,7 +182,7 @@ export const TEMPLATES = [
       headline: 'Congratulations!',
       name: 'Person Name',
       subtitle: 'Batch 2001 – 2008',
-      message: 'on being selected as Deputy Collector in the BPSC Combined Competitive Examination',
+      message: 'on being selected as a Scientist at the Indian Space Research Organisation (ISRO)',
     },
   },
   {

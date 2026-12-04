@@ -58,7 +58,7 @@ const state = {
   posts: Object.fromEntries(TEMPLATES.map((t) => [t.id, freshPost(t)])),
   // logoData holds an uploaded logo (PNG data URL); when empty posts use the association logo (brand.logo).
   brand: { ...BRAND_DEFAULTS, logoData: '', logoName: '' },
-  exportOpts: { format: 'png', size: 1080 },
+  exportOpts: { size: 1080 },
   // photo and tx belong to photoSlot; the other slots wait in photoStash.
   photoSlot: slotOf(TEMPLATES[0]),
   photo: null,
@@ -125,7 +125,6 @@ function restore() {
     state.brand.logoData = saved.brand.logoData;
     state.brand.logoName = String(saved.brand.logoName || 'Uploaded logo').slice(0, 120);
   }
-  if (['png', 'jpg'].includes(saved.exportOpts?.format)) state.exportOpts.format = saved.exportOpts.format;
   if ([1080, 2160].includes(saved.exportOpts?.size)) state.exportOpts.size = saved.exportOpts.size;
 }
 
@@ -266,6 +265,9 @@ const ui = {
   themeList: $('#themeList'),
   stickerGroups: $('#stickerGroups'),
   stickerHint: $('#stickerHint'),
+  stickerPicks: $('#stickerPicks'),
+  picksHint: $('#picksHint'),
+  picksStatus: $('#picksStatus'),
   brandName: $('#brandName'),
   brandTagline: $('#brandTagline'),
   showLogo: $('#showLogo'),
@@ -577,11 +579,34 @@ $('#clearText').addEventListener('click', () => {
   ui.textFields.querySelector('[data-field] .input')?.focus();
 });
 
-$('#resetPost').addEventListener('click', () => {
-  const f = currentFestival(template(), post());
-  if (f) applyFestival(f, `Post reset to the ${f.label} template.`);
-  else replacePost(freshPost(template()), 'Post reset to the sample.');
-});
+// Starts the current post over: text, colours, stickers and its photo. A greeting made from a festival
+// template goes back to that template. Undo brings all of it back, photo included.
+function resetPost() {
+  const t = template();
+  const id = state.templateId;
+  const slot = slotOf(t);
+  const ph = slot ? photoFor(t) : null;
+  const before = { post: structuredClone(state.posts[id]), photo: ph?.photo ? { photo: ph.photo, tx: { ...ph.tx } } : null };
+  const f = currentFestival(t, post());
+  state.posts[id] = f
+    ? { ...freshPost(t), values: { ...f.values }, stickers: [...f.stickers], theme: f.theme, festival: f.id }
+    : freshPost(t);
+  if (before.photo) setSlotPhoto(slot, null, freshTx());
+  selectTemplate(id);
+  queueAllThumbs(100);
+  toast(f ? `Post reset to the ${f.label} template.` : 'Post reset to the sample.', 'info', {
+    label: 'Undo',
+    run: () => {
+      state.posts[id] = before.post;
+      if (before.photo) setSlotPhoto(slot, before.photo.photo, before.photo.tx);
+      selectTemplate(id);
+      queueAllThumbs(100);
+    },
+  });
+}
+
+$('#resetPost').addEventListener('click', resetPost);
+$('#resetBtn').addEventListener('click', resetPost);
 
 // ---------------------------------------------------------------- photo
 
@@ -867,7 +892,7 @@ function toggleSticker(id) {
   if (at >= 0) p.stickers.splice(at, 1);
   else if (t.maxStickers === 1) p.stickers = [id];
   else if (p.stickers.length >= t.maxStickers) {
-    toast(`You can use up to ${t.maxStickers} stickers. Remove one to add another.`, 'error');
+    toast(`You can use up to ${t.maxStickers} stickers. Remove one above to add another.`, 'error');
     return;
   } else p.stickers.push(id);
   syncStickers();
@@ -881,6 +906,150 @@ function syncStickers() {
     const order = p.stickers.indexOf(button.dataset.sticker);
     button.setAttribute('aria-pressed', String(order >= 0));
     button.querySelector('.sticker__badge').textContent = order >= 0 && numbered ? String(order + 1) : '';
+  });
+  renderPicks();
+}
+
+// ---------------------------------------------------------------- selected stickers
+
+// The chosen stickers in order, above the catalog: drag (or use the arrow keys) to reorder, × to remove.
+function renderPicks() {
+  const t = template();
+  const ids = post().stickers;
+  const numbered = t.maxStickers > 1;
+  const items = ids.map((id, i) => {
+    const name = STICKER_NAMES[id];
+    return el('li', { class: 'pick' }, [
+      el('button', {
+        type: 'button', class: 'pick__body', 'data-index': i,
+        'aria-label': numbered ? `${name}, ${i + 1} of ${ids.length}` : name,
+      }, [
+        el('img', { src: stickerSrc(id), alt: '', width: 40, height: 40, draggable: 'false' }),
+        numbered ? el('span', { class: 'pick__num', 'aria-hidden': 'true', text: String(i + 1) }) : null,
+      ]),
+      el('button', { type: 'button', class: 'pick__remove', 'data-index': i, 'aria-label': `Remove ${name}`, title: 'Remove' }, [icon('dismiss', 'icon--12')]),
+    ]);
+  });
+  for (let i = ids.length; i < t.maxStickers; i += 1) {
+    items.push(el('li', { class: 'pick pick--empty', 'aria-hidden': 'true', text: numbered ? String(i + 1) : '' }));
+  }
+  ui.stickerPicks.replaceChildren(...items);
+  const left = t.maxStickers - ids.length;
+  ui.picksHint.textContent = !ids.length ? 'None selected yet. Pick from the list below.'
+    : ids.length > 1 ? 'Drag to change the order.'
+      : left ? `Pick up to ${left} more below.` : '';
+}
+
+function announce(message) {
+  ui.picksStatus.textContent = '';
+  requestAnimationFrame(() => { ui.picksStatus.textContent = message; });
+}
+
+const pickBodies = () => [...ui.stickerPicks.querySelectorAll('.pick__body')];
+
+function moveSticker(from, to, { focus = false } = {}) {
+  const ids = post().stickers;
+  if (to < 0 || to >= ids.length || from === to) return;
+  const [id] = ids.splice(from, 1);
+  ids.splice(to, 0, id);
+  syncStickers();
+  changed();
+  announce(`${STICKER_NAMES[id]} moved to place ${to + 1} of ${ids.length}.`);
+  if (focus) pickBodies()[to]?.focus();
+}
+
+function removeStickerAt(index) {
+  const ids = post().stickers;
+  const [id] = ids.splice(index, 1);
+  syncStickers();
+  changed();
+  announce(`${STICKER_NAMES[id]} removed.`);
+  const bodies = pickBodies();
+  (bodies[Math.min(index, bodies.length - 1)] || ui.stickerPicks).focus();
+}
+
+let pickDrag = null;
+
+function endPickDrag(commit) {
+  const d = pickDrag;
+  if (!d) return;
+  pickDrag = null;
+  ui.stickerPicks.classList.remove('is-sorting');
+  if (d.active && commit && d.target !== d.index) {
+    moveSticker(d.index, d.target);
+    return;
+  }
+  d.items.forEach((item) => { item.style.transform = ''; });
+  d.li.classList.remove('is-dragging');
+}
+
+function initPicks() {
+  const list = ui.stickerPicks;
+  list.addEventListener('click', (e) => {
+    const remove = e.target.closest('.pick__remove');
+    if (remove) removeStickerAt(Number(remove.dataset.index));
+  });
+  list.addEventListener('keydown', (e) => {
+    const body = e.target.closest('.pick__body');
+    if (!body) return;
+    const i = Number(body.dataset.index);
+    const n = post().stickers.length;
+    const to = { ArrowLeft: i - 1, ArrowUp: i - 1, ArrowRight: i + 1, ArrowDown: i + 1, Home: 0, End: n - 1 }[e.key];
+    if (to !== undefined) {
+      e.preventDefault();
+      moveSticker(i, to, { focus: true });
+    } else if (e.key === 'Delete' || e.key === 'Backspace') {
+      e.preventDefault();
+      removeStickerAt(i);
+    }
+  });
+  // Horizontal drag reorders. Touch keeps vertical swipes for scrolling the panel (touch-action: pan-y).
+  list.addEventListener('pointerdown', (e) => {
+    const body = e.target.closest('.pick__body');
+    if (!body || pickDrag || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    const items = [...list.querySelectorAll('.pick:not(.pick--empty)')];
+    if (items.length < 2) return;
+    body.setPointerCapture(e.pointerId);
+    pickDrag = {
+      li: body.parentElement, items, index: Number(body.dataset.index), id: e.pointerId,
+      x0: e.clientX, y0: e.clientY, active: false,
+      step: items[1].getBoundingClientRect().left - items[0].getBoundingClientRect().left,
+    };
+    pickDrag.target = pickDrag.index;
+  });
+  list.addEventListener('pointermove', (e) => {
+    const d = pickDrag;
+    if (!d || e.pointerId !== d.id) return;
+    const dx = e.clientX - d.x0;
+    if (!d.active) {
+      if (Math.abs(dx) < 6) return;
+      if (Math.abs(e.clientY - d.y0) > Math.abs(dx)) {
+        endPickDrag(false);
+        return;
+      }
+      d.active = true;
+      d.li.classList.add('is-dragging');
+      list.classList.add('is-sorting');
+    }
+    const n = d.items.length;
+    const x = clamp(dx, -d.index * d.step, (n - 1 - d.index) * d.step);
+    d.li.style.transform = `translateX(${x}px)`;
+    const target = clamp(Math.round(d.index + x / d.step), 0, n - 1);
+    if (target === d.target) return;
+    d.target = target;
+    d.items.forEach((item, i) => {
+      if (item === d.li) return;
+      let shift = 0;
+      if (d.index < target && i > d.index && i <= target) shift = -d.step;
+      if (d.index > target && i < d.index && i >= target) shift = d.step;
+      item.style.transform = shift ? `translateX(${shift}px)` : '';
+    });
+  });
+  list.addEventListener('pointerup', (e) => {
+    if (pickDrag && e.pointerId === pickDrag.id) endPickDrag(true);
+  });
+  list.addEventListener('pointercancel', (e) => {
+    if (pickDrag && e.pointerId === pickDrag.id) endPickDrag(false);
   });
 }
 
@@ -979,7 +1148,7 @@ ui.logoDefault.addEventListener('click', () => {
 
 // ---------------------------------------------------------------- export
 
-function fileName(format = state.exportOpts.format) {
+function fileName() {
   const t = template();
   const v = post().values;
   const slug = cleanText(v.name || v.headline || '')
@@ -989,19 +1158,19 @@ function fileName(format = state.exportOpts.format) {
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
     .slice(0, 40);
-  return `jnvs-${t.id}${slug ? `-${slug}` : ''}.${format === 'jpg' ? 'jpg' : 'png'}`;
+  return `jnvs-${t.id}${slug ? `-${slug}` : ''}.png`;
 }
 
-async function renderBlob(format = state.exportOpts.format) {
+// Always PNG: lossless, so text and stickers stay crisp after apps recompress the image.
+async function renderBlob() {
   await fontsReady;
   const size = state.exportOpts.size;
   const canvas = document.createElement('canvas');
   canvas.width = size;
   canvas.height = size;
   renderPost(canvas.getContext('2d'), size / POST_SIZE, await buildModel(state.templateId));
-  const type = format === 'jpg' ? 'image/jpeg' : 'image/png';
   return new Promise((resolve, reject) => {
-    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('empty'))), type, 0.92);
+    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('empty'))), 'image/png');
   });
 }
 
@@ -1058,7 +1227,7 @@ async function share() {
 async function copyImage() {
   closeMenu();
   try {
-    await navigator.clipboard.write([new ClipboardItem({ 'image/png': renderBlob('png') })]);
+    await navigator.clipboard.write([new ClipboardItem({ 'image/png': renderBlob() })]);
     toast('Image copied. Paste it into a chat or post.', 'success');
   } catch (err) {
     toast(err?.name === 'SecurityError' && location.protocol === 'file:' ? exportError(err) : 'Copying images isn’t allowed here. Use Download instead.', 'error');
@@ -1085,16 +1254,18 @@ const canShareFiles = (() => {
     return false;
   }
 })();
-ui.share.hidden = !canShareFiles;
+// Sharing straight to an app is for phones and tablets; on a desktop the image is downloaded instead.
+const touchFirst = window.matchMedia('(pointer: coarse)');
+const syncShare = () => { ui.share.hidden = !(canShareFiles && touchFirst.matches); };
+syncShare();
+touchFirst.addEventListener('change', syncShare);
 ui.copy.hidden = !(navigator.clipboard?.write && typeof ClipboardItem !== 'undefined');
 
 function initExportMenu() {
-  for (const input of ui.menu.querySelectorAll('input[name="format"], input[name="size"]')) {
-    const current = input.name === 'format' ? state.exportOpts.format : String(state.exportOpts.size);
-    input.checked = input.value === current;
+  for (const input of ui.menu.querySelectorAll('input[name="size"]')) {
+    input.checked = input.value === String(state.exportOpts.size);
     input.addEventListener('change', () => {
-      if (input.name === 'format') state.exportOpts.format = input.value;
-      else state.exportOpts.size = Number(input.value);
+      state.exportOpts.size = Number(input.value);
       scheduleSave();
     });
   }
@@ -1103,8 +1274,10 @@ function initExportMenu() {
 const supportsPopover = Object.prototype.hasOwnProperty.call(HTMLElement.prototype, 'popover');
 function placeMenu() {
   const r = ui.menuBtn.getBoundingClientRect();
+  const width = ui.menu.offsetWidth || 296;
   ui.menu.style.top = `${Math.round(r.bottom + 6)}px`;
-  ui.menu.style.right = `${Math.round(Math.max(8, window.innerWidth - r.right))}px`;
+  // Lined up with the button's right edge, but never past either edge of the screen.
+  ui.menu.style.right = `${Math.round(clamp(window.innerWidth - r.right, 8, Math.max(8, window.innerWidth - width - 8)))}px`;
 }
 function closeMenu() {
   if (supportsPopover) {
@@ -1185,6 +1358,7 @@ buildTypeList();
 buildFestivalQuick();
 buildThemes();
 buildStickers();
+initPicks();
 selectTemplate(state.templateId);
 selectTab('type');
 queueAllThumbs(0);

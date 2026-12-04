@@ -22,27 +22,27 @@
 :root {
   --font: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, Roboto, "Helvetica Neue", Selawik, sans-serif;
 
-  --shell: #F6F4F2;
-  --stage: #E9E5E1;
+  --shell: #F5F4F7;
+  --stage: #E7E5EC;
   --surface: #FFFFFF;
-  --surface-2: #FAF9F8;
-  --surface-hover: #F3F2F1;
-  --surface-pressed: #E8E6E4;
-  --stroke: #E3E0DD;
-  --stroke-strong: #D1CECB;
-  --stroke-hover: #C3C0BD;
-  --stroke-accessible: #6B6966;
+  --surface-2: #FAFAFB;
+  --surface-hover: #F3F2F5;
+  --surface-pressed: #E7E5EB;
+  --stroke: #E2E0E6;
+  --stroke-strong: #D0CDD5;
+  --stroke-hover: #C2BFC8;
+  --stroke-accessible: #6A6870;
 
   --fg: #242424;
   --fg-2: #424242;
   --fg-3: #605E5C;
   --fg-disabled: #A19F9D;
 
-  --brand: #7A2E1C;
-  --brand-hover: #692717;
-  --brand-pressed: #561F12;
-  --brand-soft: #F8EEEA;
-  --brand-soft-hover: #F2E2DB;
+  --brand: #5C2E91;
+  --brand-hover: #512882;
+  --brand-pressed: #43216C;
+  --brand-soft: #F3EEF9;
+  --brand-soft-hover: #E9E0F4;
 
   --danger: #B10E1C;
   --danger-soft: #FDF3F4;
@@ -57,12 +57,12 @@
   --shadow-2: 0 0 2px rgba(0, 0, 0, 0.12), 0 1px 2px rgba(0, 0, 0, 0.14);
   --shadow-8: 0 0 2px rgba(0, 0, 0, 0.12), 0 4px 8px rgba(0, 0, 0, 0.14);
   --shadow-28: 0 0 8px rgba(0, 0, 0, 0.12), 0 14px 28px rgba(0, 0, 0, 0.14);
-  --shadow-post: 0 1px 2px rgba(60, 30, 15, 0.1), 0 24px 56px -18px rgba(60, 30, 15, 0.38);
+  --shadow-post: 0 1px 2px rgba(36, 26, 58, 0.1), 0 24px 56px -18px rgba(36, 26, 58, 0.36);
 
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --appbar-h: 56px;
   --tabbar-h: 64px;
-  --inspector-w: 400px;
+  --inspector-w: 420px;
 }
 
 *,
@@ -120,6 +120,10 @@ fieldset {
   height: 20px;
   fill: currentColor;
 }
+.icon--12 {
+  width: 12px;
+  height: 12px;
+}
 .icon--16 {
   width: 16px;
   height: 16px;
@@ -139,6 +143,11 @@ fieldset {
   clip: rect(0 0 0 0);
   white-space: nowrap;
   border: 0;
+}
+
+/* Components set their own display, so the hidden attribute needs to win over them. */
+[hidden] {
+  display: none !important;
 }
 
 :focus-visible {
@@ -384,7 +393,7 @@ fieldset {
   aspect-ratio: 1;
   overflow: hidden;
   border-radius: 6px;
-  background: #FBF9F7;
+  background: #FAFAFB;
   box-shadow: var(--shadow-post);
 }
 .stage__frame canvas {
@@ -401,7 +410,7 @@ fieldset {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.7) 50%, transparent 70%) #F2EFEC;
+  background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.7) 50%, transparent 70%) #EFEEF3;
   background-size: 220% 100%;
   animation: shimmer 1.2s linear infinite;
 }
@@ -469,16 +478,23 @@ fieldset {
 
 .tabs {
   display: flex;
-  gap: 2px;
-  padding: 4px 12px 0;
-  border-bottom: 1px solid var(--stroke);
+  gap: 0;
+  padding: 4px 8px 0;
+  box-shadow: inset 0 -1px var(--stroke);
+  /* If a wider system font doesn't fit, the row scrolls sideways instead of wrapping labels. */
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.tabs::-webkit-scrollbar {
+  display: none;
 }
 .tab {
   position: relative;
   display: inline-flex;
+  flex: none;
   align-items: center;
   gap: 6px;
-  padding: 10px 10px 12px;
+  padding: 10px 8px 12px;
   border: 0;
   border-radius: var(--radius-s) var(--radius-s) 0 0;
   background: none;
@@ -488,9 +504,9 @@ fieldset {
 .tab::after {
   content: "";
   position: absolute;
-  left: 10px;
-  right: 10px;
-  bottom: -1px;
+  left: 8px;
+  right: 8px;
+  bottom: 0;
   height: 3px;
   border-radius: 3px;
   background: transparent;
@@ -522,6 +538,7 @@ fieldset {
 /* Reserve the semibold width so the row doesn't shift when selection changes. */
 .tab__label {
   display: inline-grid;
+  white-space: nowrap;
 }
 .tab__label::after {
   content: attr(data-label);
@@ -541,7 +558,12 @@ fieldset {
   overscroll-behavior: contain;
 }
 .panel {
-  padding: 20px 20px 32px;
+  --panel-x: 20px;
+  padding: 20px var(--panel-x) 32px;
+}
+.panel__lead {
+  margin-bottom: 24px;
+  color: var(--fg-3);
 }
 .panel[hidden] {
   display: none;
@@ -568,8 +590,8 @@ fieldset {
   color: var(--fg-3);
 }
 .section__title + .swatches,
-.section__hint + .field,
-.section__hint + #stickerGroups {
+.section__title + .field,
+.section__hint + .field {
   margin-top: 12px;
 }
 
@@ -594,7 +616,7 @@ fieldset {
   width: 100%;
   aspect-ratio: 1;
   border-radius: 6px;
-  background: #FBF9F7;
+  background: #FAFAFB;
   box-shadow: 0 0 0 1px var(--stroke);
   transition: box-shadow 0.15s, transform 0.25s var(--ease-out);
 }
@@ -659,8 +681,7 @@ fieldset {
 .field[hidden] {
   display: none;
 }
-.field > label,
-.field__label {
+.field > label {
   font-weight: 600;
 }
 .brand-switch {
@@ -709,11 +730,11 @@ fieldset {
   transition: border-color 0.15s, background-size 0.25s var(--ease-out);
 }
 .input::placeholder {
-  color: #7A7876;
+  color: #77757D;
 }
 .input:hover {
   border-color: var(--stroke-hover);
-  border-bottom-color: #4F4D4B;
+  border-bottom-color: #4D4B54;
 }
 .input:focus {
   border-bottom-color: var(--brand);
@@ -756,7 +777,7 @@ select.input:focus {
   text-align: center;
 }
 .dropzone {
-  border: 1px dashed #B9B6B3;
+  border: 1px dashed #B8B5BF;
   background: var(--surface-2);
   transition: border-color 0.15s, background-color 0.15s;
 }
@@ -864,12 +885,12 @@ select.input:focus {
 .slider input::-webkit-slider-runnable-track {
   height: 4px;
   border-radius: 2px;
-  background: linear-gradient(var(--brand), var(--brand)) 0 0 / var(--fill) 100% no-repeat, #D6D3D0;
+  background: linear-gradient(var(--brand), var(--brand)) 0 0 / var(--fill) 100% no-repeat, #D5D2DA;
 }
 .slider input::-moz-range-track {
   height: 4px;
   border-radius: 2px;
-  background: linear-gradient(var(--brand), var(--brand)) 0 0 / var(--fill) 100% no-repeat, #D6D3D0;
+  background: linear-gradient(var(--brand), var(--brand)) 0 0 / var(--fill) 100% no-repeat, #D5D2DA;
 }
 .slider input::-webkit-slider-thumb {
   width: 20px;
@@ -1032,6 +1053,126 @@ select.input:focus {
   font-weight: 600;
 }
 
+.picks {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 8px calc(-1 * var(--panel-x)) 14px;
+  padding: 12px var(--panel-x);
+  border-bottom: 1px solid var(--stroke);
+  background: var(--surface);
+}
+.picks__list {
+  display: flex;
+  flex: none;
+  gap: 18px;
+  margin: 0;
+  padding: 6px 0 0;
+  list-style: none;
+}
+.picks__list:focus {
+  outline: none;
+}
+.picks__list:focus-visible {
+  outline: 2px solid var(--fg);
+  outline-offset: 4px;
+}
+.picks__hint {
+  min-width: 0;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--fg-3);
+}
+.pick {
+  position: relative;
+  width: 56px;
+  height: 56px;
+}
+.picks__list.is-sorting .pick {
+  transition: transform 0.2s var(--ease-out);
+}
+.pick__body {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 1px solid var(--brand);
+  border-radius: var(--radius-m);
+  background: var(--brand-soft);
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.pick__body:hover {
+  background: var(--brand-soft-hover);
+}
+.pick__body img {
+  width: 40px;
+  height: 40px;
+  pointer-events: none;
+}
+.picks__list .pick.is-dragging {
+  z-index: 1;
+  transition: none;
+}
+.pick.is-dragging .pick__body {
+  background: var(--surface);
+  box-shadow: var(--shadow-8);
+  cursor: grabbing;
+}
+.pick__num {
+  position: absolute;
+  top: -6px;
+  left: -6px;
+  display: grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 9px;
+  background: var(--brand);
+  color: #FFFFFF;
+  font-size: 11px;
+  line-height: 1;
+  font-weight: 600;
+  pointer-events: none;
+}
+.pick__remove {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--stroke-strong), var(--shadow-2);
+  color: var(--fg-2);
+  cursor: pointer;
+}
+.pick__remove:hover {
+  background: var(--surface-hover);
+  color: var(--fg);
+}
+.pick--empty {
+  display: grid;
+  place-items: center;
+  border: 1px dashed var(--stroke-strong);
+  border-radius: var(--radius-m);
+  color: var(--fg-disabled);
+  font-size: 12px;
+  font-weight: 600;
+}
+
 .sticker-group + .sticker-group {
   margin-top: 14px;
 }
@@ -1158,6 +1299,21 @@ select.input:focus {
   }
 }
 
+/* Five tabs with icons don't fit the narrower inspector, so the labels carry the row there. */
+@media (min-width: 860px) and (max-width: 1199px) {
+  .tab .icon,
+  .tab[aria-selected="true"] .icon--on {
+    display: none;
+  }
+  .tab {
+    padding-inline: 10px;
+  }
+  .tab::after {
+    left: 10px;
+    right: 10px;
+  }
+}
+
 /* ------------------------------------------------------------ phones and small tablets */
 
 /* One screen: preview on top, the active panel scrolls on its own, tab bar at the bottom.
@@ -1187,7 +1343,8 @@ select.input:focus {
     border-left: 0;
   }
   .panel {
-    padding: 20px 16px 24px;
+    --panel-x: 16px;
+    padding: 20px var(--panel-x) 24px;
   }
   .tabs {
     order: 1;
@@ -1196,7 +1353,7 @@ select.input:focus {
     height: calc(var(--tabbar-h) + env(safe-area-inset-bottom));
     padding: 4px 8px env(safe-area-inset-bottom);
     border-top: 1px solid var(--stroke);
-    border-bottom: 0;
+    box-shadow: none;
     background: var(--surface);
   }
   .tab {
@@ -1268,12 +1425,47 @@ select.input:focus {
   .brandmark__org {
     display: none;
   }
-  #shareBtn span {
-    display: none;
+  /* Phones get icon buttons; the labels stay for screen readers. */
+  .appbar .btn__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
+  #resetBtn,
+  #downloadBtn,
   #shareBtn {
-    min-width: 40px;
-    padding: 5px;
+    width: 40px;
+    height: 40px;
+    min-width: 0;
+    min-height: 0;
+    padding: 0;
+  }
+  /* Reset, Download and Share are the same square; the download options stay attached to Download as a slimmer half. */
+  #exportMenuBtn {
+    width: 32px;
+    height: 40px;
+    min-width: 0;
+    min-height: 0;
+    padding: 0;
+  }
+}
+
+@media (max-width: 359px) {
+  .brandmark__title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .appbar__actions {
+    gap: 6px;
   }
 }
 
@@ -1294,6 +1486,12 @@ select.input:focus {
   }
   .choice {
     padding: 10px 8px;
+  }
+  .pick__remove {
+    top: -10px;
+    right: -10px;
+    width: 28px;
+    height: 28px;
   }
 }
 
