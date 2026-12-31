@@ -170,6 +170,21 @@ const personFields = (overrides = {}) => [
   { id: 'message', label: 'Message', kind: 'para', maxLength: 240, ...overrides.message },
 ];
 
+// Festival greetings open to the whole family and sign off with love from the alumni family, on a line of their own.
+const GREETING_LEADIN = 'Wishing you and your family a';
+const SIGN_OFF = 'With love, your JNV Sitamarhi alumni family';
+const signed = (message) => `${message}\n${SIGN_OFF}`;
+
+// New Year greetings name the year being welcomed: in December that is the next one.
+const today = new Date();
+const NEW_YEAR = today.getMonth() === 11 ? today.getFullYear() + 1 : today.getFullYear();
+const NEW_YEAR_MESSAGE = 'May the year ahead bring you good health, happy moments at home and many joyful reunions with old friends.';
+const NEW_YEAR_GREETING = {
+  leadin: GREETING_LEADIN,
+  headline: `Happy New Year ${NEW_YEAR}`,
+  body: signed(NEW_YEAR_MESSAGE),
+};
+
 // layout: person and greeting (glass seal + centred text), text (left-aligned notice + medallion on the right).
 // photoSlot: posts in the same slot share one photo; events and greetings keep theirs apart from people's photos.
 // photoOptional posts work without a photo; photoHint suggests what to add.
@@ -291,66 +306,62 @@ export const TEMPLATES = [
       { id: 'headline', label: 'Greeting', kind: 'line', maxLength: 50 },
       { id: 'body', label: 'Message', kind: 'para', maxLength: 240 },
     ],
-    defaults: {
-      leadin: 'Wishing you a',
-      headline: 'Happy New Year',
-      body: 'May the new year bring you good health, happiness and success. Warm wishes from the JNV Sitamarhi alumni family.',
-    },
+    defaults: { ...NEW_YEAR_GREETING },
   },
 ];
 
-const FROM_US = 'Warm wishes from the JNV Sitamarhi alumni family.';
-const festival = (id, label, headline, body, stickers, theme, leadin = 'Wishing you a') => ({
-  id, label, theme, stickers, values: { leadin, headline, body: `${body} ${FROM_US}` },
+// Each greeting is written for its own festival: warm, personal and short enough to stay at full size.
+const festival = (id, label, headline, message, stickers, theme, leadin = GREETING_LEADIN) => ({
+  id, label, theme, stickers, values: { leadin, headline, body: signed(message) },
 });
 
 // Festival presets for greetings: picking one fills the text, stickers and colours.
 // No dates: most festivals move every year, so volunteers add one only when they need it.
 export const FESTIVALS = [
-  festival('bhai-dooj', 'Bhai Dooj', 'Happy Bhai Dooj', 'Celebrating the special bond between brothers and sisters.', ['puja-thali', 'laddoo', 'wrapped-gift'], 'blossom'),
-  festival('baisakhi', 'Baisakhi', 'Happy Baisakhi', 'May the harvest festival bring you joy, prosperity and good health.', ['sheaf-of-rice', 'long-drum', 'khanda'], 'gold'),
-  festival('bihu', 'Bihu', 'Happy Bihu', 'May Bihu bring joy, togetherness and a bountiful harvest.', ['japi', 'long-drum', 'sheaf-of-rice'], 'sunrise'),
-  festival('buddha-purnima', 'Buddha Purnima', 'Happy Buddha Purnima', 'May the teachings of Lord Buddha bring peace and compassion to your life.', ['lotus', 'wheel-of-dharma', 'full-moon'], 'lavender'),
-  festival('chhath-puja', 'Chhath Puja', 'Happy Chhath Puja', 'May Chhathi Maiya and the Sun God bless you and your family with health and happiness.', ['chhath-soop', 'sun', 'diya-lamp'], 'marigold'),
-  festival('childrens-day', 'Children’s Day', 'Happy Children’s Day', 'Celebrating the curiosity, joy and dreams of every child.', ['balloon', 'kite', 'school'], 'lagoon', 'Wishing everyone a'),
-  festival('christmas', 'Christmas', 'Merry Christmas', 'May this season bring you peace, joy and love.', ['christmas-tree', 'wrapped-gift', 'bell'], 'sunrise'),
-  festival('dhanteras', 'Dhanteras', 'Happy Dhanteras', 'May this Dhanteras bring wealth, health and good fortune to your home.', ['gold-coins', 'diya-lamp', 'kalash'], 'gold'),
-  festival('diwali', 'Diwali', 'Happy Diwali', 'May the festival of lights fill your home with joy, health and prosperity.', ['diya-lamp', 'rangoli', 'sparkler'], 'marigold'),
-  festival('durga-puja', 'Durga Puja', 'Happy Durga Puja', 'May Maa Durga bless you and your family with joy, strength and prosperity.', ['dhunuchi', 'shankh', 'hibiscus'], 'sunrise'),
-  festival('dussehra', 'Dussehra', 'Happy Dussehra', 'May the victory of good over evil inspire you to walk the path of truth.', ['bow-and-arrow', 'fire', 'fireworks'], 'marigold'),
-  festival('easter', 'Easter', 'Happy Easter', 'May this Easter bring you hope, joy and new beginnings.', ['hatching-chick', 'bouquet', 'sun'], 'lagoon'),
-  festival('eid-al-adha', 'Eid al-Adha (Bakrid)', 'Eid Mubarak', 'May this Eid bring blessings, peace and happiness to you and your family.', ['eid-lantern', 'star-and-crescent', 'mosque'], 'lagoon', 'Warm wishes on Eid al-Adha'),
-  festival('eid-al-fitr', 'Eid al-Fitr', 'Eid Mubarak', 'May this Eid bring peace, happiness and prosperity to you and your family.', ['eid-lantern', 'crescent-moon', 'mosque'], 'lagoon', 'Warm wishes on Eid al-Fitr'),
-  festival('gandhi-jayanti', 'Gandhi Jayanti', 'Gandhi Jayanti', 'Let us follow the path of truth, non-violence and simplicity.', ['charkha', 'india-flag', 'dove'], 'tiranga', 'Remembering Bapu on'),
-  festival('ganesh-chaturthi', 'Ganesh Chaturthi', 'Happy Ganesh Chaturthi', 'May Lord Ganesha remove every obstacle and bless you with wisdom and prosperity.', ['modak', 'hibiscus', 'marigold-toran'], 'marigold'),
-  festival('gudi-padwa', 'Gudi Padwa', 'Happy Gudi Padwa', 'May the new year bring you happiness, health and prosperity.', ['gudi', 'marigold-toran', 'sun'], 'marigold'),
-  festival('guru-nanak-jayanti', 'Guru Nanak Jayanti', 'Happy Gurpurab', 'May the teachings of Guru Nanak Dev Ji fill your life with peace and kindness.', ['khanda', 'diya-lamp', 'folded-hands'], 'gold'),
-  festival('guru-purnima', 'Guru Purnima', 'Happy Guru Purnima', 'With gratitude to all the teachers and mentors who shaped our lives.', ['rishi', 'full-moon', 'folded-hands'], 'gold'),
-  festival('hanuman-jayanti', 'Hanuman Jayanti', 'Happy Hanuman Jayanti', 'May Lord Hanuman bless you with strength, courage and devotion.', ['gada', 'folded-hands', 'om'], 'marigold'),
-  festival('holi', 'Holi', 'Happy Holi', 'May the festival of colours fill your life with joy, love and laughter.', ['gulal', 'water-pistol', 'balloon'], 'blossom'),
-  festival('independence-day', 'Independence Day', 'Happy Independence Day', 'Let us honour our freedom fighters and celebrate the spirit of free India.', ['india-flag', 'kite', 'sparkles'], 'tiranga'),
-  festival('janaki-navami', 'Janaki Navami (Sita Navami)', 'Happy Janaki Navami', 'May Maa Janaki bless every home with love, patience and prosperity.', ['lotus', 'diya-lamp', 'marigold-toran'], 'blossom'),
-  festival('janmashtami', 'Janmashtami', 'Happy Janmashtami', 'May Lord Krishna fill your life with love, joy and happiness.', ['matki', 'flute', 'peacock'], 'ocean'),
-  festival('lohri', 'Lohri', 'Happy Lohri', 'May the warmth of the Lohri bonfire fill your life with joy and abundance.', ['fire', 'long-drum', 'sheaf-of-rice'], 'sunrise'),
-  festival('maha-shivratri', 'Maha Shivratri', 'Happy Maha Shivratri', 'May Lord Shiva bless you with strength, peace and happiness.', ['trishul-damru', 'om', 'diya-lamp'], 'ocean'),
-  festival('mahavir-jayanti', 'Mahavir Jayanti', 'Happy Mahavir Jayanti', 'May the teachings of Lord Mahavir guide you towards peace, truth and non-violence.', ['lotus', 'folded-hands', 'diya-lamp'], 'gold'),
-  festival('makar-sankranti', 'Makar Sankranti', 'Happy Makar Sankranti', 'May this harvest festival bring warmth, sweetness and new beginnings to your home.', ['kite', 'laddoo', 'sun'], 'gold'),
-  festival('navratri', 'Navratri', 'Happy Navratri', 'May Maa Durga bless you with strength, happiness and prosperity.', ['dandiya', 'kalash', 'diya-lamp'], 'sunrise'),
-  festival('navroz', 'Navroz (Parsi New Year)', 'Navroz Mubarak', 'May the new year bring you happiness, health and prosperity.', ['fire', 'sparkles', 'bouquet'], 'lavender', 'Warm wishes on the Parsi New Year'),
-  festival('new-year', 'New Year', 'Happy New Year', 'May the new year bring you good health, happiness and success.', ['party-popper', 'fireworks', 'sparkles'], 'marigold'),
-  festival('onam', 'Onam', 'Happy Onam', 'May this Onam bring you happiness, prosperity and togetherness.', ['pookalam', 'sheaf-of-rice', 'hibiscus'], 'gold'),
-  festival('pongal', 'Pongal', 'Happy Pongal', 'May the harvest festival fill your home with prosperity and happiness.', ['pongal-pot', 'sheaf-of-rice', 'sun'], 'marigold'),
-  festival('puthandu', 'Puthandu (Tamil New Year)', 'Happy Puthandu', 'May the new year bring you happiness, health and prosperity.', ['kalash', 'marigold-toran', 'sun'], 'gold'),
-  festival('raksha-bandhan', 'Raksha Bandhan', 'Happy Raksha Bandhan', 'May the bond of love and care between brothers and sisters grow stronger every year.', ['rakhi', 'wrapped-gift', 'laddoo'], 'blossom'),
-  festival('ram-navami', 'Ram Navami', 'Happy Ram Navami', 'May Lord Rama bless you with courage, wisdom and peace.', ['bow-and-arrow', 'diya-lamp', 'marigold-toran'], 'marigold'),
-  festival('rath-yatra', 'Rath Yatra', 'Happy Rath Yatra', 'May Lord Jagannath bless you and your family with joy and prosperity.', ['rath', 'folded-hands', 'marigold-toran'], 'marigold'),
-  festival('republic-day', 'Republic Day', 'Happy Republic Day', 'Let us celebrate the spirit of our Constitution and the unity of our nation.', ['india-flag', 'classical-building', 'sparkles'], 'tiranga'),
-  festival('saraswati-puja', 'Saraswati Puja (Vasant Panchami)', 'Happy Saraswati Puja', 'May Maa Saraswati bless you with wisdom, knowledge and creativity.', ['veena', 'books', 'lotus'], 'gold'),
-  festival('teachers-day', 'Teachers’ Day', 'Happy Teachers’ Day', 'Thank you for the lessons, the care and the values that shaped every one of us.', ['teacher', 'books', 'graduation-cap'], 'gold', 'Wishing all our teachers a'),
-  festival('ugadi', 'Ugadi', 'Happy Ugadi', 'May the new year bring you happiness, health and prosperity.', ['kalash', 'marigold-toran', 'sun'], 'gold'),
-  festival('vishu', 'Vishu', 'Happy Vishu', 'May the new year bring you prosperity, happiness and good fortune.', ['diya-lamp', 'coin', 'sheaf-of-rice'], 'gold'),
-  festival('vishwakarma-puja', 'Vishwakarma Puja', 'Happy Vishwakarma Puja', 'May Lord Vishwakarma bless your work with skill, success and safety.', ['hammer-and-wrench', 'gear', 'puja-thali'], 'ocean'),
-  festival('yoga-day', 'International Yoga Day', 'Happy Yoga Day', 'Let us embrace yoga for a healthy body and a peaceful mind.', ['person-in-lotus-position', 'sun', 'lotus'], 'lagoon'),
+  festival('bhai-dooj', 'Bhai Dooj', 'Happy Bhai Dooj', 'May the love between brothers and sisters, sealed with a tilak and a prayer, keep growing sweeter every year.', ['puja-thali', 'laddoo', 'wrapped-gift'], 'blossom'),
+  festival('baisakhi', 'Baisakhi', 'Happy Baisakhi', 'As the golden harvest comes home and the dhol rings out, may your home overflow with love, laughter and plenty.', ['sheaf-of-rice', 'long-drum', 'khanda'], 'gold'),
+  festival('bihu', 'Bihu', 'Happy Bihu', 'May the beat of the dhol, the joy of shared feasts and the warmth of loved ones fill your days with happiness.', ['japi', 'long-drum', 'sheaf-of-rice'], 'sunrise'),
+  festival('buddha-purnima', 'Buddha Purnima', 'Happy Buddha Purnima', 'May the peace the Buddha found at Bodh Gaya fill your heart, and may kindness and compassion guide you always.', ['lotus', 'wheel-of-dharma', 'full-moon'], 'lavender'),
+  festival('chhath-puja', 'Chhath Puja', 'Happy Chhath Puja', 'Wherever you are, as we offer arghya to the setting and rising sun, may Chhathi Maiya bless your loved ones with health and happiness.', ['chhath-soop', 'sun', 'diya-lamp'], 'marigold'),
+  festival('childrens-day', 'Children’s Day', 'Happy Children’s Day', 'Here’s to the curiosity, laughter and big dreams of every child, and to the child who still lives in each of us.', ['balloon', 'kite', 'school'], 'lagoon', 'Wishing everyone a'),
+  festival('christmas', 'Christmas', 'Merry Christmas', 'May the season fill your heart with peace, your home with laughter and your days with the love of those you hold dear.', ['christmas-tree', 'wrapped-gift', 'bell'], 'sunrise'),
+  festival('dhanteras', 'Dhanteras', 'Happy Dhanteras', 'May Maa Lakshmi and Lord Dhanvantari bless you and your loved ones with good health, happiness and prosperity.', ['gold-coins', 'diya-lamp', 'kalash'], 'gold'),
+  festival('diwali', 'Diwali', 'Happy Diwali', 'May every diya you light fill your home with warmth, your heart with joy and your year with good health and prosperity.', ['diya-lamp', 'rangoli', 'sparkler'], 'marigold'),
+  festival('durga-puja', 'Durga Puja', 'Happy Durga Puja', 'As the pandals glow and the dhak beats, may Maa Durga bless you and your loved ones with strength, joy and togetherness.', ['dhunuchi', 'shankh', 'hibiscus'], 'sunrise'),
+  festival('dussehra', 'Dussehra', 'Happy Dussehra', 'As good triumphs over evil, may this Vijayadashami bring courage to your heart and happiness to your home.', ['bow-and-arrow', 'fire', 'fireworks'], 'marigold'),
+  festival('easter', 'Easter', 'Happy Easter', 'May the hope and new life of this season fill your heart with peace and your home with love and joy.', ['hatching-chick', 'bouquet', 'sun'], 'lagoon'),
+  festival('eid-al-adha', 'Eid al-Adha (Bakrid)', 'Eid Mubarak', 'May Allah accept your prayers and sacrifices, and fill your home with peace, love and the joy of sharing.', ['eid-lantern', 'star-and-crescent', 'mosque'], 'lagoon', 'On the blessed occasion of Eid al-Adha'),
+  festival('eid-al-fitr', 'Eid al-Fitr', 'Eid Mubarak', 'May the blessings of Ramadan stay with you, and may this day bring sweet moments with your family and friends.', ['eid-lantern', 'crescent-moon', 'mosque'], 'lagoon', 'On the joyous occasion of Eid al-Fitr'),
+  festival('gandhi-jayanti', 'Gandhi Jayanti', 'Gandhi Jayanti', 'Let us honour his life by living his ideals of truth, kindness and service, in small ways, every single day.', ['charkha', 'india-flag', 'dove'], 'tiranga', 'Remembering Bapu on'),
+  festival('ganesh-chaturthi', 'Ganesh Chaturthi', 'Happy Ganesh Chaturthi', 'May Bappa clear every obstacle from your path and fill your home with joy, wisdom and the sweetness of modaks.', ['modak', 'hibiscus', 'marigold-toran'], 'marigold', 'Ganpati Bappa Morya!'),
+  festival('gudi-padwa', 'Gudi Padwa', 'Happy Gudi Padwa', 'May the gudi raised today bring love, laughter and fresh beginnings to your home in the year ahead.', ['gudi', 'marigold-toran', 'sun'], 'marigold'),
+  festival('guru-nanak-jayanti', 'Guru Nanak Jayanti', 'Happy Gurpurab', 'May Guru Nanak Dev Ji’s message of love, oneness and selfless service light up your heart and your home.', ['khanda', 'diya-lamp', 'folded-hands'], 'gold'),
+  festival('guru-purnima', 'Guru Purnima', 'Guru Purnima', 'To the teachers who shaped us in our Vidyalaya days, and to every guide since: thank you, from the bottom of our hearts.', ['rishi', 'full-moon', 'folded-hands'], 'gold', 'With gratitude to our gurus on'),
+  festival('hanuman-jayanti', 'Hanuman Jayanti', 'Happy Hanuman Jayanti', 'May Lord Hanuman fill your heart with courage and devotion, and keep you and your loved ones safe always.', ['gada', 'folded-hands', 'om'], 'marigold'),
+  festival('holi', 'Holi', 'Happy Holi', 'May every splash of colour bring you closer to the people you love, and fill your days with laughter and joy.', ['gulal', 'water-pistol', 'balloon'], 'blossom'),
+  festival('independence-day', 'Independence Day', 'Happy Independence Day', 'Let us honour those who gave us our freedom, and together build an India they would be proud of.', ['india-flag', 'kite', 'sparkles'], 'tiranga'),
+  festival('janaki-navami', 'Janaki Navami (Sita Navami)', 'Happy Janaki Navami', 'From Sitamarhi, the land of Maa Janaki, may her grace fill every home with love, devotion and happiness.', ['lotus', 'diya-lamp', 'marigold-toran'], 'blossom'),
+  festival('janmashtami', 'Janmashtami', 'Happy Janmashtami', 'May the flute of Lord Krishna fill your home with joy, and his love and wisdom stay with you always.', ['matki', 'flute', 'peacock'], 'ocean'),
+  festival('lohri', 'Lohri', 'Happy Lohri', 'May the warmth of the bonfire, the sweetness of rewri and gajak and the joy of loved ones stay with you all year.', ['fire', 'long-drum', 'sheaf-of-rice'], 'sunrise'),
+  festival('maha-shivratri', 'Maha Shivratri', 'Happy Maha Shivratri', 'On this sacred night, may Lord Shiva remove all darkness from your life and fill your heart with peace and joy.', ['trishul-damru', 'om', 'diya-lamp'], 'ocean'),
+  festival('mahavir-jayanti', 'Mahavir Jayanti', 'Happy Mahavir Jayanti', 'May Lord Mahavir’s message of non-violence and compassion fill our hearts with kindness for every living being.', ['lotus', 'folded-hands', 'diya-lamp'], 'gold'),
+  festival('makar-sankranti', 'Makar Sankranti', 'Happy Makar Sankranti', 'As the sun turns north, may dahi-chura, tilkut and soaring kites fill your day with warmth, sweetness and smiles.', ['kite', 'laddoo', 'sun'], 'gold'),
+  festival('navratri', 'Navratri', 'Happy Navratri', 'May the nine forms of Maa Durga bless your home, and fill these nine nights with devotion, music and joy.', ['dandiya', 'kalash', 'diya-lamp'], 'sunrise'),
+  festival('navroz', 'Navroz (Parsi New Year)', 'Navroz Mubarak', 'May good thoughts, good words and good deeds fill your year with love, laughter and the warmth of family.', ['fire', 'sparkles', 'bouquet'], 'lavender', 'Wishing you a joyous Parsi New Year'),
+  festival('new-year', 'New Year', NEW_YEAR_GREETING.headline, NEW_YEAR_MESSAGE, ['party-popper', 'fireworks', 'sparkles'], 'marigold'),
+  festival('onam', 'Onam', 'Happy Onam', 'As we welcome King Mahabali home, may the colours of the pookalam and a hearty sadya with loved ones fill your days with joy.', ['pookalam', 'sheaf-of-rice', 'hibiscus'], 'gold'),
+  festival('pongal', 'Pongal', 'Happy Pongal', 'As the pongal boils over, may your home overflow with love, happiness and the blessings of a bountiful harvest.', ['pongal-pot', 'sheaf-of-rice', 'sun'], 'marigold'),
+  festival('puthandu', 'Puthandu (Tamil New Year)', 'Happy Puthandu', 'May the Tamil New Year bring you and your loved ones good health, fresh beginnings and many happy moments.', ['kalash', 'marigold-toran', 'sun'], 'gold'),
+  festival('raksha-bandhan', 'Raksha Bandhan', 'Happy Raksha Bandhan', 'May every rakhi tied today carry a lifetime of love, care and the promise to always be there for each other.', ['rakhi', 'wrapped-gift', 'laddoo'], 'blossom'),
+  festival('ram-navami', 'Ram Navami', 'Happy Ram Navami', 'May the life of Lord Ram inspire us to live with truth and compassion, and may his blessings fill every home with peace.', ['bow-and-arrow', 'diya-lamp', 'marigold-toran'], 'marigold'),
+  festival('rath-yatra', 'Rath Yatra', 'Happy Rath Yatra', 'As Lord Jagannath’s chariot rolls out, may his blessings bring joy, peace and togetherness to your home.', ['rath', 'folded-hands', 'marigold-toran'], 'marigold'),
+  festival('republic-day', 'Republic Day', 'Happy Republic Day', 'Let us celebrate the Constitution that binds us together, and its promise of justice, liberty, equality and fraternity.', ['india-flag', 'classical-building', 'sparkles'], 'tiranga'),
+  festival('saraswati-puja', 'Saraswati Puja (Vasant Panchami)', 'Happy Saraswati Puja', 'May Maa Saraswati, who blessed our books and our school days, keep filling our lives with wisdom and creativity.', ['veena', 'books', 'lotus'], 'gold'),
+  festival('teachers-day', 'Teachers’ Day', 'Happy Teachers’ Day', 'Thank you for being our guides and our guardians away from home. Your lessons and love live on in each of us.', ['teacher', 'books', 'graduation-cap'], 'gold', 'Wishing all our teachers a'),
+  festival('ugadi', 'Ugadi', 'Happy Ugadi', 'Like the six tastes of the pachadi, may the new year bring a little of everything, with sweetness and joy above all.', ['kalash', 'marigold-toran', 'sun'], 'gold'),
+  festival('vishu', 'Vishu', 'Happy Vishu', 'May the first sight of the Vishukkani bring you a year full of happiness, plenty and good fortune.', ['diya-lamp', 'coin', 'sheaf-of-rice'], 'gold'),
+  festival('vishwakarma-puja', 'Vishwakarma Puja', 'Happy Vishwakarma Puja', 'May Lord Vishwakarma bless your hands, your work and your tools with skill and success, and keep you safe always.', ['hammer-and-wrench', 'gear', 'puja-thali'], 'ocean'),
+  festival('yoga-day', 'International Yoga Day', 'Happy Yoga Day', 'Here’s to yoga for a healthy body, a calm mind and a happy heart, today and every day.', ['person-in-lotus-position', 'sun', 'lotus'], 'lagoon'),
 ].sort((a, b) => a.label.localeCompare(b.label));
 
 export const FESTIVAL_BY_ID = Object.fromEntries(FESTIVALS.map((f) => [f.id, f]));
