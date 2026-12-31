@@ -496,7 +496,8 @@ function layoutPerson(ctx, m, theme, overflow) {
 
 function layoutGreeting(ctx, m, theme, overflow) {
   return layoutSealed(ctx, m, theme, overflow, [
-    ['leadin', { weight: 600, max: 46, min: 30, lines: 2, lh: 1.25, track: -0.005, width: 900, balance: true }, 0],
+    // A long opening line shrinks a little to stay on one line rather than wrapping.
+    ['leadin', { weight: 600, max: 54, min: 32, lines: 2, lh: 1.25, track: -0.005, width: 900, balance: true, prefer: 1 }, 0],
     ['headline', { weight: 700, max: 104, min: 58, lines: 2, lh: 1.04, track: -0.03, width: 940, balance: true, prefer: 1 }, 6],
     ['body', { weight: 400, max: 38, min: 25, lines: 4, lh: 1.36, width: 860, balance: true }, 20],
   ], {
